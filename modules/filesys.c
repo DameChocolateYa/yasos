@@ -136,6 +136,47 @@ File open$MODFile(char *path, const char *raw_flags) {
 }
 
 __attribute__((visibility("default")))
+void openp$MODFile(File *f, char *path, const char *raw_flags) {
+  int flags = 0;
+
+  if (strchr(raw_flags, 'r') && strchr(raw_flags, 'w')) {
+    flags |= 2; // Writable and readable
+  } else if (strchr(raw_flags, 'r')) {
+    flags |= 0; // Read only
+  } else if (strchr(raw_flags, 'w')) {
+    flags |= 1; // Write only
+  }
+
+  if (strchr(raw_flags, 'c')) flags |= 64; // CREATE
+  if (strchr(raw_flags, 'e')) flags |= 128; // EXCL
+  if (strchr(raw_flags, 't')) flags |= 512; // TRUNC
+  if (strchr(raw_flags, 'a')) flags |= 1024; // APPEND
+
+  f->path = path;
+  f->is_open = true;
+  f->fd = sys_open(path, flags, 0644);
+
+  if (f->fd < 0) {
+    fprintf(stderr, "Could not open file (%s)\n", path);
+    f->is_open = false;
+    return;
+  }
+
+  f->bufsize = 4096;
+  f->buffer = (char *)alloc$MODmem(f->bufsize);
+  if (!f->buffer) {
+    fprintf(stderr, "Could not allocate memory for File management\n");
+    f->is_open = false;
+    return;
+  }
+
+  cpy$MODstring(f->buffer, "");
+
+  f->pos = 0;
+  f->flags = flags;
+}
+
+__attribute__((visibility("default")))
 bool touch$MODFile(File *self) {
   if (!self || self->is_open) return false;
 
