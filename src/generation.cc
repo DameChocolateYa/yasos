@@ -3738,6 +3738,10 @@ void Generator::gen_stmt(NodeStmt &stmt, bool avoid_code_generation) {
 
       gen->m_vars.at(name).destroy_after_scoup = false;
     }
+
+    void operator()(const NodeStmtSynonym &stmt_syn) const {
+      // The job resides in the parser
+    }
   };
 
   StmtVisitor visitor{.gen = this,

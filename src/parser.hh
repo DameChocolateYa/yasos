@@ -542,6 +542,12 @@ struct NodeStmtNmem {
   int line;
 };
 
+struct NodeStmtSynonym {
+  Token ident;
+  std::vector<Token> meaning;
+  int line;
+};
+
 struct NodeStmt {
   std::variant<NodeStmtAsmUserWrite, NodeStmtAssign, NodeStmtVar, NodeStmtVarRe,
     NodeStmtCall, NodeStmtImport, NodeStmtUse, NodeStmtIf, NodeStmtWhile,
@@ -552,7 +558,7 @@ struct NodeStmt {
     NodeStmtGlobl, NodeStmtHeader, NodeStmtUhead, NodeStmtLeave,
     NodeStmtListElement, NodeStmtStruct, NodeStmtImpl, NodeStmtDefine, NodeStmtUndef,
     NodeStmtPreprocessorCond, NodeStmtPreError, NodeStmtPreWarning,
-    NodeStmtPrint, NodeStmtLabel, NodeStmtGoto, NodeStmtScope, NodeStmtNmem>
+    NodeStmtPrint, NodeStmtLabel, NodeStmtGoto, NodeStmtScope, NodeStmtNmem, NodeStmtSynonym>
       var;
   int line;
 };
@@ -583,8 +589,10 @@ private:
   size_t m_index = 0;
   std::vector<Token> m_tokens;
 
+  std::unordered_map<std::string, std::vector<Token>> m_syn;
+
 public:
-  inline explicit Parser(std::vector<Token> tokens) : m_tokens(std::move(tokens)) {}
+  inline explicit Parser(std::vector<Token> tokens) : m_tokens(std::move(tokens)), m_syn({}) {}
   inline std::string parse_value_as_str(Token tok) {
     if (tok.type == TokenType::str_lit) {
       return '"' + tok.value.value() + '"';
@@ -592,6 +600,7 @@ public:
 
     return tok.value.value();
   }
+
   Type parse_type(bool consume = true);
   std::string get_next_type_as_str();
   Trait parse_trait();

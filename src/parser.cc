@@ -352,6 +352,15 @@ std::optional<NodeExpr> Parser::parse_property_chain(
 // Parse the primary expression
 bool recursive_expr = false;
 std::optional<NodeExpr> Parser::parse_primary_expr() {
+  // If it is a synonym
+  if (peek().has_value() && peek().value().type == TokenType::ident) {
+    Token tok = peek().value();
+    if (m_syn.contains(tok.value.value())) {
+      consume();
+      m_tokens.insert(m_tokens.begin() + m_index, m_syn.at(tok.value.value()).begin(), m_syn.at(tok.value.value()).end());
+    }
+  }
+
   if (peek().has_value() && peek().value().type == TokenType::ident &&
       peek(1).has_value() && peek(1).value().type == TokenType::dp &&
       peek(2).has_value() && peek(2).value().type == TokenType::dp) {
@@ -825,6 +834,34 @@ bool in_for = false;
 std::optional<NodeStmt> result = std::nullopt;
 std::optional<NodeStmt> Parser::parse_stmt() {
   int line = -1;
+
+  std::size_t i = m_index;
+
+  while (i < m_tokens.size()) {
+    if (m_tokens[i].type != TokenType::ident ||
+      !m_tokens[i].value.has_value()) {
+      ++i;
+      continue;
+    }
+
+    const std::string ident = *m_tokens[i].value;
+    const auto syn_it = m_syn.find(ident);
+
+    if (syn_it == m_syn.end()) {
+      ++i;
+      continue;
+    }
+
+    const auto& replacement = syn_it->second;
+    const auto pos = m_tokens.begin() + i;
+
+    m_tokens.erase(pos);
+    m_tokens.insert(m_tokens.begin() + i, replacement.begin(), replacement.end());
+
+    i += replacement.size();
+}
+
+
   if (peek().has_value() && peek().value().type == TokenType::ident &&
       peek(1).has_value() && peek(1).value().type == TokenType::dp &&
       peek(2).has_value() && peek(2).value().type == TokenType::dp) {
@@ -2454,6 +2491,27 @@ std::optional<NodeStmt> Parser::parse_stmt() {
     Token ident = consume();
 
     result = NodeStmt{.var = NodeStmtNmem{ident, line}};
+  } else if (peek().has_value() && peek().value().type == TokenType::_synonym) {
+    int line = consume().line;
+
+    if (!peek().has_value() || peek().value().type != TokenType::ident) {
+      add_error("Expected identifier", line);
+    }
+    Token ident = consume();
+
+    if (!peek().has_value() || peek().value().type != TokenType::dp) {
+      add_error("Expected ':' after identifier", line);
+    }
+    consume();
+
+    NodeStmtSynonym syn;
+    while (peek().has_value() && peek().value().type != TokenType::semi) {
+      syn.meaning.push_back(consume());
+    }
+    
+    syn.ident = ident;
+    result = NodeStmt{.var = syn};
+    m_syn.insert({ident.value.value(), syn.meaning});
   } else {
   stmt_assign:
 

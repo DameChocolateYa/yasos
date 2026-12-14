@@ -131,7 +131,8 @@ enum class TokenType {
   _nmem,
   _borrow,
   _in,
-  _with
+  _with,
+  _synonym,
 };
 
 struct Token {
