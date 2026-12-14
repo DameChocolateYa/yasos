@@ -859,7 +859,7 @@ std::optional<NodeStmt> Parser::parse_stmt() {
     m_tokens.insert(m_tokens.begin() + i, replacement.begin(), replacement.end());
 
     i += replacement.size();
-}
+  }
 
 
   if (peek().has_value() && peek().value().type == TokenType::ident &&
@@ -2491,6 +2491,32 @@ std::optional<NodeStmt> Parser::parse_stmt() {
     Token ident = consume();
 
     result = NodeStmt{.var = NodeStmtNmem{ident, line}};
+  } else if (peek().has_value() && peek().value().type == TokenType::_synonym && peek(1).has_value() && peek(1).value().type == TokenType::_block) {
+    // The same as a simple synonym, but this allows a block of code instead of a unique stmt
+    need_semi = false;
+
+    int line = consume().line;
+    consume();
+
+    if (!peek().has_value() || peek().value().type != TokenType::ident) {
+      add_error("Expected identifier", line);
+    }
+    Token ident = consume();
+
+    if (!peek().has_value() || peek().value().type != TokenType::dp) {
+      add_error("Expected ':' after identifier", line);
+    }
+    consume();
+
+    NodeStmtSynonym syn;
+    while (peek().has_value() && peek().value().type != TokenType::_block) {
+      syn.meaning.push_back(consume());
+    }
+    consume();
+
+    syn.ident = ident;
+    result = NodeStmt{.var = syn};
+    m_syn.insert({ident.value.value(), syn.meaning});
   } else if (peek().has_value() && peek().value().type == TokenType::_synonym) {
     int line = consume().line;
 

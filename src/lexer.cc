@@ -346,6 +346,10 @@ std::vector<Token> Lexer::tokenize() {
         tokens.push_back({.type = TokenType::_synonym, .value = "synonym", .line = local_lines});
         buf.clear();
         continue;
+      } else if (buf == "block") {
+        tokens.push_back({.type = TokenType::_block, .value = "block", .line = local_lines});
+        buf.clear();
+        continue;
       } else if (buf == "$def") {
         tokens.push_back(
             {.type = TokenType::_def, .value = "$def", .line = local_lines});

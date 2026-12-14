@@ -1,2 +1,2 @@
-- Added File open function which gets a pointer to File as first paramenter -> it is a temporal way to use Files, because the hidden pointer (> 16 structures) system is now broken
-- Important to fix hidden pointer parameter pass system
+- Added synonyms
+- Added block of synonyms (this tecnically could be done just using a void function with no parameters... but this should be pretier and faster)
