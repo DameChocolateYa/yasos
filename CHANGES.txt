@@ -1,2 +1,3 @@
-- Added synonyms
-- Added block of synonyms (this tecnically could be done just using a void function with no parameters... but this should be pretier and faster)
+- Fixed __YASOS_ORIGINAL_COMPILER_VERSION__ macro
+- Fixed error getting linux username in some environments
+- LLVM 20 will be the current LLVM version until the final decision

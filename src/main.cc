@@ -27,10 +27,12 @@
 #include <unistd.h>
 #include <unordered_set>
 #include <vector>
+#include <pwd.h>
 
 #define __YASOS_ORIGINAL_COMPILER_DEV__
 
-const std::string username = getlogin();
+const passwd *pw = getpwuid(getuid());
+const std::string username = pw ? pw->pw_name : "unknown";
 
 namespace fs = std::filesystem;
 
@@ -106,7 +108,7 @@ int main(int argc, char **argv) {
   m_preprocessor_bool.insert("__YASOS_ORIGINAL_COMPILER_DEV__");
   #elif defined(__YASOS_ORIGINAL_COMPILER_TESTING__)
   #endif
-  m_preprocessor.insert({"__YASOS_ORIGINAL_COMPILER_VERSION__", {Token {.type = TokenType::float_lit, .value = "0.0"}}});
+  m_preprocessor.insert({"__YASOS_ORIGINAL_COMPILER_VERSION__", {Token {.type = TokenType::str_lit, .value = "1.4"}}});
 
   const std::string cache_directory = "/home/" + username + "/.cache/yasos/";
   if (system(("test -d " + cache_directory).c_str()) != 0) {
