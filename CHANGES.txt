@@ -1,3 +1,4 @@
-- Fixed __YASOS_ORIGINAL_COMPILER_VERSION__ macro
-- Fixed error getting linux username in some environments
-- LLVM 20 will be the current LLVM version until the final decision
+- BIG CHANGE (which will probably lead to change the major version in the next release)
+  - var is now used to declare mutables variables
+  - let is now used for constants
+  - cnst/const is deprecated, by the moment is not forbidden, but will be in YASOS 2.0 release

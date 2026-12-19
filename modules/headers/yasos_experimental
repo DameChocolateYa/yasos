@@ -1,0 +1,3 @@
+$def __YASOS_EXPERIMENTAL_MEMORY_MANAGEMENT__;
+
+use "yasos";

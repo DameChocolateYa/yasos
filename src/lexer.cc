@@ -24,16 +24,13 @@ std::vector<Token> Lexer::tokenize() {
         buf.push_back(consume());
       }
 
-      if (buf == "var" || buf == "let") {
-        if (buf == "var") {
-          add_warning("var is allowed, but obsolete, use 'let' instead", local_lines, false);
-        }
+      if (buf == "var") {
         tokens.push_back({.type = TokenType::var, .value = "let", .line = local_lines});
         buf.clear();
         continue;
-      } else if (buf == "cnst" || buf == "const") {
-        if (buf == "cnst") {
-          add_warning("var is allowed, but obsolete, use 'let' instead", local_lines, false);
+      } else if (buf == "cnst" || buf == "const" || buf == "let") {
+        if (buf == "cnst" || buf == "const") {
+          add_warning("'const/cnst' is allowed, but obsolete, use 'let' instead", local_lines, false);
         }
         tokens.push_back({.type = TokenType::cnst, .value = "const", .line = local_lines});
         buf.clear();
