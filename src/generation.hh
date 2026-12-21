@@ -65,8 +65,13 @@ extern std::unordered_map<std::string, Type> m_fnc_rets;
 extern std::unordered_map<std::string, std::pair<Type, std::vector<Type>>>
     declared_funcs;
 
-extern std::set<std::string> m_preprocessor_bool;
-extern std::unordered_map<std::string, std::vector<Token>> m_preprocessor;
+
+enum class PreprocessorType {
+  Compiler,
+  UserDefined
+};
+extern std::unordered_map<std::string, PreprocessorType> m_preprocessor_bool;
+extern std::unordered_map<std::string, std::pair<std::vector<Token>, PreprocessorType>> m_preprocessor;
 
 typedef enum { TYPE_INT, TYPE_CHAR, TYPE_DOUBLE } TypeTag;
 

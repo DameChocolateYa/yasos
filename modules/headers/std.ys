@@ -66,17 +66,17 @@ fun bufformat(buf_and_format: &str, undefan) -> &any;
 
 fun exit(status: int) -> none;
 
-#- Constant are filled with no important values
+#- letant are filled with no important values
 #- Because their declaration is al
 
-inline const OK: int = 0;
-inline const FAIL: int = 1;
-inline const ERR: int = -1;
-inline const NOT_FOUND: int = 127;
+inline let OK: int = 0;
+inline let FAIL: int = 1;
+inline let ERR: int = -1;
+inline let NOT_FOUND: int = 127;
 
-inline const ZERO: int = 0;
+inline let ZERO: int = 0;
 
-inline const ITERATION_END: i32 = -1;
+inline let ITERATION_END: i32 = -1;
 
 endmod;
 

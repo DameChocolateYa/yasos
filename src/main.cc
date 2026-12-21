@@ -45,6 +45,12 @@ int compiled_successfully = true;
 int debug_mode_enabled = false;
 std::string func_dir = "/usr/lib/yslib";
 
+void help_and_fuck() {
+  std::cerr << "Usage: yasos [-o output] [-S|-c|-shared] [--preserve-asm] "
+                 "<input1.ys> [input2.ys ...]\n";
+    exit(EXIT_FAILURE);
+}
+
 int main(int argc, char **argv) {
 #ifdef __DEBUG__
   debug_mode_enabled = true;
@@ -52,63 +58,66 @@ int main(int argc, char **argv) {
 #endif
 
 #ifdef __linux__
-  m_preprocessor_bool.insert("__LINUX__");
+  m_preprocessor_bool.insert({"__LINUX__", PreprocessorType::Compiler});
 #elif __WIN32
-  m_preprocessor_bool.insert("__WIN__");
+  m_preprocessor_bool.insert({"__WIN__", PreprocessorType::Compiler});
 #ifdef __WIN64
-  m_preprocessor_bool.insert("__WIN64__");
+  m_preprocessor_bool.insert({"__WIN64__", PreprocessorType::Compiler});
 #endif
 #elif __APPLE__
-  m_preprocessor_bool.insert("__APPLE__");
+  m_preprocessor_bool.insert({"__APPLE__", PreprocessorType::Compiler});
 #ifdef TARGET_OS_MAC
-  m_preprocessor_bool.insert("__MACOS__");
-#elif TARGET_OS_IPHONE("__IOS__");
+  m_preprocessor_bool.insert({"__MACOS__", PreprocessorType::Compiler});
+#elif TARGET_OS_IPHONE({"__IOS__", PreprocessorType::Compiler});
 #endif
 #endif
 
 #if defined(__i386__)
-  m_preprocessor_bool.insert("__i386__");
+  m_preprocessor_bool.insert({"__i386__", PreprocessorType::Compiler});
 #elif defined(__x86_64__) || defined(_M_X64)
-  m_preprocessor_bool.insert("__X86_64__");
+  m_preprocessor_bool.insert({"__X86_64__", PreprocessorType::Compiler});
 #endif
 
 #if defined(__arm__)
-  m_preprocessor_bool.insert("__arm__");
+  m_preprocessor_bool.insert({"__arm__", PreprocessorType::Compiler});
 #elif defined(__aarch64__)
-  m_preprocessor_bool.insert("__aarch64__");
+  m_preprocessor_bool.insert({"__aarch64__", PreprocessorType::Compiler});
 #endif
 
 #if defined(__ppc64__) || defined(_M_PPC)
-  m_preprocessor_bool.insert("__ppc64__");
+  m_preprocessor_bool.insert({"__ppc64__", PreprocessorType::Compiler});
 #elif defined(__riscv)
-  m_preprocessor_bool.insert("_M_PPC");
-  m_preprocessor_bool.insert("__RICV_V__");
+  m_preprocessor_bool.insert({"_M_PPC", PreprocessorType::Compiler});
+  m_preprocessor_bool.insert({"__RICV_V__", PreprocessorType::Compiler});
 #endif
 
 #if INTPTR_MAX == INT64_MAX
-  m_preprocessor_bool.insert("__64BYTES__");
+  m_preprocessor_bool.insert({"__64BYTES__", PreprocessorType::Compiler});
 #elif INTPTR_MAX == INT32_MAX
-  m_preprocessor_bool.insert("__32BYTES__");
+  m_preprocessor_bool.insert({"__32BYTES__", PreprocessorType::Compiler});
 #else
 #error "Architecture not compatible"
 #endif
 
-#if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-  m_preprocessor_bool.insert("__ORDER_LITTLE_ENDIAN__");
-#elif __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
-  m_preprocessor_bool.insert("__ORDER_BIG_ENDIAN__");
+#ifdef __YASOS_DEVELOPMENT_TESTING_VERSION__
+  m_preprocessor_bool.insert({"__YASOS_DEVELOPMENT_TESTING_VERSION__", PreprocessorType::Compiler});
 #endif
 
-  m_preprocessor_bool.insert("__YASOS_ORIGINAL_COMPILER__");
+#if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+  m_preprocessor_bool.insert({"__ORDER_LITTLE_ENDIAN__", PreprocessorType::Compiler});
+#elif __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+  m_preprocessor_bool.insert({"__ORDER_BIG_ENDIAN__", PreprocessorType::Compiler});
+#endif
 
-  m_preprocessor_bool.insert("__YASOS_ORIGINAL_COMPILER_VERSION__");
+  m_preprocessor_bool.insert({"__YASOS_ORIGINAL_COMPILER__", PreprocessorType::Compiler});
+
+  m_preprocessor_bool.insert({"__YASOS_ORIGINAL_COMPILER_VERSION__", PreprocessorType::Compiler});
   #if __YASOS_ORIGINAL_COMPILER_BETA__
-  m_preprocessor_bool.insert("__YASOS_ORIGINAL_COMPILER_BETA__");
+  m_preprocessor_bool.insert({"__YASOS_ORIGINAL_COMPILER_BETA__", PreprocessorType::Compiler});
   #elif defined(__YASOS_ORIGINAL_COMPILER_DEV__)
-  m_preprocessor_bool.insert("__YASOS_ORIGINAL_COMPILER_DEV__");
-  #elif defined(__YASOS_ORIGINAL_COMPILER_TESTING__)
+  m_preprocessor_bool.insert({"__YASOS_ORIGINAL_COMPILER_DEV__", PreprocessorType::Compiler});
   #endif
-  m_preprocessor.insert({"__YASOS_ORIGINAL_COMPILER_VERSION__", {Token {.type = TokenType::str_lit, .value = "1.4"}}});
+  m_preprocessor.insert({"__YASOS_ORIGINAL_COMPILER_VERSION__", {{Token {.type = TokenType::str_lit, .value = "2.0"}}, PreprocessorType::Compiler}});
 
   const std::string cache_directory = "/home/" + username + "/.cache/yasos/";
   if (system(("test -d " + cache_directory).c_str()) != 0) {
@@ -159,15 +168,31 @@ int main(int argc, char **argv) {
       libraries.push_back(arg); // -l stills there so there's not need to add it later at linking time
     } else if (arg.rfind("-L", 0) == 0) {
       lib_paths.push_back(arg);
+    } else if ((arg.rfind("-h", 0) == 0) || arg == "--help") {
+      help_and_fuck();
+    } else if (arg == "--COMMACRO") {
+      std::cout << "COMPILER MACROS: \n";
+      for (const auto &macro : m_preprocessor_bool) {
+        if (macro.second == PreprocessorType::Compiler)
+          std::cout << macro.first << "\n";
+      }
+      for (const auto &macro : m_preprocessor) {
+        if (macro.second.second == PreprocessorType::Compiler) {
+          std::cout << macro.first << ": ";
+          for (const auto &tok : macro.second.first) {
+            std::cout << tok.value.value();
+          }
+          std::cout << "\n";
+        }
+      }
+      std::cout << "------------------\n";
     } else {
       input_files.emplace_back(arg);
     }
   }
 
   if (input_files.empty()) {
-    std::cerr << "Usage: yasos [-o output] [-S|-c|-shared] [--preserve-asm] "
-                 "<input1.ys> [input2.ys ...]\n";
-    return EXIT_FAILURE;
+    help_and_fuck();
   }
 
   std::vector<std::string> object_files;

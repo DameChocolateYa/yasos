@@ -1,4 +1,4 @@
-- BIG CHANGE (which will probably lead to change the major version in the next release)
-  - var is now used to declare mutables variables
-  - let is now used for constants
-  - cnst/const is deprecated, by the moment is not forbidden, but will be in YASOS 2.0 release
+- Next version will deinitively be the 2.0
+- Fixed problem when trying to call a function of a object inside of a struct in the same Stmt
+- Added MACROS META TYPES
+- Added COMMACROS argument to binary to show all of the compiler defined macros

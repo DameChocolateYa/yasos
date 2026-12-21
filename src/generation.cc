@@ -66,8 +66,8 @@ std::vector<std::string> m_mod;
 std::unordered_map<std::string, std::string> m_fnc_mod;
 std::unordered_map<std::string, Type> m_fnc_rets;
 
-std::set<std::string> m_preprocessor_bool;
-std::unordered_map<std::string, std::vector<Token>> m_preprocessor;
+std::unordered_map<std::string, PreprocessorType> m_preprocessor_bool;
+std::unordered_map<std::string, std::pair<std::vector<Token>, PreprocessorType>> m_preprocessor;
 
 std::map<std::string, NodeExpr> m_raw_var_exprs;
 
@@ -1398,7 +1398,7 @@ llvm::Value *Generator::gen_expr(const NodeExpr &expr, bool as_lvalue,
       }
 
       if (m_preprocessor.contains(name)) {
-        std::vector<Token> splited_value = m_preprocessor.at(name);
+        std::vector<Token> splited_value = m_preprocessor.at(name).first;
         Parser parser(std::move(splited_value));
         NodeExpr expr = *parser.parse_expr();
 
@@ -1507,7 +1507,6 @@ llvm::Value *Generator::gen_expr(const NodeExpr &expr, bool as_lvalue,
       std::string struct_name = var.struct_template;
       last_box_type = std::make_optional<Type>(var.meta_type);
 
-      std::string struct_name_not_mangled = struct_name;
       struct_name = get_mangled_generic_name(last_box_type->user_type, last_box_type->template_types, false);
       llvm::StructType *struct_type =
           gen->m_struct_templates.at(struct_name).llvm_type;
@@ -1581,25 +1580,29 @@ llvm::Value *Generator::gen_expr(const NodeExpr &expr, bool as_lvalue,
 
       // ================= FUNC CALL =================
       if (expr_property.is_func) {
-        if (gen->m_vars.at(expr_property.base_tok.value.value()).moved && m_preprocessor_bool.contains("__YASOS_EXPERIMENTAL_MEMORY_MANAGEMENT__")) {
-          add_error("'" + expr_property.base_tok.value.value() + "' is a moved value or is uninitalized", 
-            expr_property.line);
-            return nullptr;
+        if (gen->m_vars.at(expr_property.base_tok.value.value()).moved &&
+          m_preprocessor_bool.contains("__YASOS_EXPERIMENTAL_MEMORY_MANAGEMENT__")) {
+          add_error("'" + expr_property.base_tok.value.value() + "' is a moved value or is uninitalized", expr_property.line);
+          return nullptr;
         }
 
         std::string func_name = expr_property.property.value.value();
-        std::string mangled = func_name + "$MOD" + struct_name_not_mangled;
 
+        // Get the actual receiver type, not the original structure.
+        Type &receiver_type = *last_box_type;
+
+        std::string struct_owner = receiver_type.user_type;
+
+        std::string mangled = func_name + "$MOD" + struct_owner;
+
+        // Generic function instantiation
         if (gen->generic_functions.contains(mangled)) {
-          generate_function_definition_from_generic(
-              gen, mangled, last_box_type->template_types);
-          mangled = get_mangled_generic_name(mangled,
-                                               last_box_type->template_types);
+          generate_function_definition_from_generic(gen, mangled, receiver_type.template_types);
+          mangled = get_mangled_generic_name(mangled, receiver_type.template_types);
         }
 
         if (!property_ptr->getType()->isPointerTy()) {
-          llvm::Value *tmp = gen->Builder.CreateAlloca(
-              property_ptr->getType(), nullptr, "function_property_alloca");
+          llvm::Value *tmp = gen->Builder.CreateAlloca(property_ptr->getType(), nullptr, "function_property_alloca");
           gen->Builder.CreateStore(property_ptr, tmp);
           property_ptr = tmp;
         }
@@ -1612,16 +1615,17 @@ llvm::Value *Generator::gen_expr(const NodeExpr &expr, bool as_lvalue,
             if (!f.args.at(0).second.source_type.is_borrowed)
               gen->m_vars.at(expr_property.base_tok.value.value()).moved = true;
           }
-        } 
+        }
 
-        for (auto &a : expr_property.args) args.push_back(gen->gen_expr(*a));
+        for (auto &a : expr_property.args)
+            args.push_back(gen->gen_expr(*a));
 
-        std::optional<llvm::Value *> return_value =
-            call_func_raw_args(mangled, args, gen, expr_property.line);
+        std::optional<llvm::Value *> return_value = call_func_raw_args(mangled, args, gen, expr_property.line);
+
         if (return_value.has_value())
           return *return_value;
-        else
-          return nullptr;
+
+        return nullptr;
       }
 
       if (!as_lvalue)
@@ -3588,9 +3592,9 @@ void Generator::gen_stmt(NodeStmt &stmt, bool avoid_code_generation) {
         return;
       }
 
-      m_preprocessor_bool.insert(stmt_def.name.value.value());
+      m_preprocessor_bool.insert({stmt_def.name.value.value(), PreprocessorType::UserDefined});
       if (!stmt_def.value.empty()) {
-        m_preprocessor.insert({stmt_def.name.value.value(), stmt_def.value});
+        m_preprocessor.insert({stmt_def.name.value.value(), {stmt_def.value, PreprocessorType::UserDefined}});
       }
     }
     void operator()(const NodeStmtUndef &stmt_undef) const {

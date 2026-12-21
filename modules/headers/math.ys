@@ -47,8 +47,8 @@ struct Color256 {
 
 declmod math;
 
-inline const PI = 3.141592;
-inline const E = 2.718282;
+inline let PI = 3.141592;
+inline let E = 2.718282;
 
 fun sqrt(x: double) -> double : "extern";
 fun pow(base: double, exponent: int) -> double : "extern";
