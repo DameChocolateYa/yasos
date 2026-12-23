@@ -1,4 +1,4 @@
-- Next version will deinitively be the 2.0
-- Fixed problem when trying to call a function of a object inside of a struct in the same Stmt
-- Added MACROS META TYPES
-- Added COMMACROS argument to binary to show all of the compiler defined macros
+Reference to commit f0729b8
+- The problem was not about hidden pointer parameter system
+  - The problem was related with the bad management of the registers in modules/sys.s
+  - From now it is needed to take more measures to avoid these errors or even begin to use the own OS libraries

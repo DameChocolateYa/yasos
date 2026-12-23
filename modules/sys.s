@@ -1,8 +1,8 @@
 #
- # yasos - a compiler for yasos language
- # Copyright (c) 2025-2026 DameChocolateYa
- # Licensed under the BSD 3-Clause License.
- # See LICENSE file in the project root for full license text.
+# yasos - a compiler for yasos language
+# Copyright (c) 2025-2026 DameChocolateYa
+# Licensed under the BSD 3-Clause License.
+# See LICENSE file in the project root for full license text.
 #
 
 # sys.s
@@ -17,15 +17,16 @@ sys_exit:
 # Output: rax = fd
 .globl sys_open
 sys_open:
-  mov   %rdi, %r10
-  mov   %rsi, %r11
-  mov   %rdx, %r12
-  mov   $257, %rax
-  mov   $-100, %rdi
-  mov   %r10, %rsi
-  mov   %r11, %rdx
-  mov   %r12, %r10
-  mov   %rax, %rax
+  mov %rdi, %r8
+  mov %rsi, %r9
+  mov %rdx, %r10
+
+  # openat(AT_FDCWD, path, flags, mode)
+  mov $257, %rax
+  mov $-100, %rdi
+  mov %r8, %rsi
+  mov %r9, %rdx
+
   syscall
   ret
 
@@ -33,23 +34,19 @@ sys_open:
 # Output: rax = status
 .globl sys_unlink
 sys_unlink:
-  mov   %rdi, %r10        # guardar path
-
-  mov   $263, %rax        # syscall: unlinkat
-  mov   $-100, %rdi       # AT_FDCWD
-  mov   %r10, %rsi        # pathname
-  mov   $0, %rdx          # flags
+  mov $263, %rax
+  mov $-100, %rdi
+  mov %rdi, %rsi
+  mov $0, %rdx
 
   syscall
   ret
-
-# Maybe I should implementate Filesys::mkdir and Filesys::erase_dir_recursive in this (?)
 
 # Input: rdi = fd
 # Output: rax = status
 .globl sys_close
 sys_close:
-  mov   $3, %rax
+  mov $3, %rax
   syscall
   ret
 
@@ -70,10 +67,10 @@ sys_putchar:
   ret
 
 # Input: rdi = fd, rsi = buffer, rdx = bytes to read
-# Output: rax = readed bytes
+# Output: rax = read bytes
 .globl sys_read
 sys_read:
-  mov   $0, %rax
+  mov $0, %rax
   syscall
   ret
 
@@ -81,54 +78,57 @@ sys_read:
 # Output: rax = new file position
 .globl sys_seek
 sys_seek:
-  mov   $8, %rax
+  mov $8, %rax
   syscall
   ret
 
-# Input rdi = seconds
+# Input: xmm0 = seconds (double)
+# Output: rax = status
 .globl sys_sleep
 sys_sleep:
-  sub     $16, %rsp
-  movsd   %xmm0, (%rsp)
+  sub $16, %rsp
+  movsd %xmm0, (%rsp)
 
   # tv_sec = trunc(seconds)
-  cvttsd2si   %xmm0, %rax         # entero truncado
-  mov         %rax, timespec(%rip)
+  cvttsd2si %xmm0, %rax
+  mov %rax, timespec(%rip)
 
   # frac = seconds - (double)tv_sec
-  cvtsi2sd    %rax, %xmm1         # xmm1 = (double)tv_sec
-  subsd       %xmm1, %xmm0        # xmm0 = frac
+  cvtsi2sd %rax, %xmm1
+  subsd %xmm1, %xmm0
 
   # frac * 1e9
-  movsd       scale(%rip), %xmm1  # xmm1 = 1e9
-  mulsd       %xmm1, %xmm0
+  movsd scale(%rip), %xmm1
+  mulsd %xmm1, %xmm0
 
-  # convertir a entero nanosegundos
-  cvttsd2si   %xmm0, %rax
-  mov         %rax, 8+timespec(%rip)
+  # Convert to integer nanoseconds
+  cvttsd2si %xmm0, %rax
+  mov %rax, 8+timespec(%rip)
 
-  add         $16, %rsp
+  add $16, %rsp
 
-  # syscall nanosleep
-  mov     $35, %rax
-  lea     timespec(%rip), %rdi
-  xor     %rsi, %rsi
+  # nanosleep
+  mov $35, %rax
+  lea timespec(%rip), %rdi
+  xor %rsi, %rsi
   syscall
 
-  xor     %eax, %eax
   ret
 
-  .section .rodata
-  .align 8
+# Input: rdi = fd
+# Output: rax = status
 .globl sys_fsync
 sys_fsync:
   mov $74, %rax
   syscall
   ret
-scale:
-  .double 1000000000.0   # 1e9
 
-  .section .bss
-  .align 8
+.section .rodata
+.align 8
+scale:
+  .double 1000000000.0
+
+.section .bss
+.align 8
 timespec:
   .skip 16

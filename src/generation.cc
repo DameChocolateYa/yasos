@@ -33,6 +33,11 @@
 #include <llvm/Support/raw_ostream.h>
 #include <llvm/Transforms/Utils/Cloning.h>
 #include <llvm/Transforms/Utils/ModuleUtils.h>
+#include <llvm/TargetParser/Triple.h>
+#include <llvm/Target/TargetMachine.h>
+#include <llvm/MC/TargetRegistry.h>
+#include <llvm/Support/TargetSelect.h>
+#include <llvm/TargetParser/Host.h>
 #include <sys/types.h>
 
 #include <algorithm>
@@ -2306,7 +2311,16 @@ void Generator::gen_stmt(NodeStmt &stmt, bool avoid_code_generation) {
         llvm::Function *TheFunction =
             gen->Builder.GetInsertBlock()->getParent();
 
-        var_ptr = CreateEntryBlockAlloca(TheFunction, llvm_type, name);
+        if (!gen->stmt_orde.empty()) {
+          /*llvm::BasicBlock *bb = gen->stmt_orde.top().first;
+
+          llvm::IRBuilder<> tmp_builder(bb->getTerminator());
+
+          var_ptr = tmp_builder.CreateAlloca(llvm_type, nullptr, name);*/
+          var_ptr = CreateEntryBlockAlloca(TheFunction, llvm_type, name);
+        } else {
+          var_ptr = CreateEntryBlockAlloca(TheFunction, llvm_type, name);
+        }
 
         if (init_val) {
           llvm::Value *store_ptr = var_ptr;
@@ -2774,6 +2788,7 @@ void Generator::gen_stmt(NodeStmt &stmt, bool avoid_code_generation) {
               stmt_for.line);
       }
 
+      gen->mod = Mode::Loop;
       size_t var_n_before_iteration = gen->m_vars.size();
       gen->Builder.SetInsertPoint(body_bb);
       for (auto stmt : stmt_for.code_branch) gen->gen_stmt(stmt);
@@ -2782,7 +2797,6 @@ void Generator::gen_stmt(NodeStmt &stmt, bool avoid_code_generation) {
 
       gen->Builder.SetInsertPoint(update_bb);
       Mode last_mode = gen->mod;
-      gen->mod = Mode::Loop;
       for (auto stmt : stmt_for.update) gen->gen_stmt(stmt);
       gen->mod = last_mode;
       gen->Builder.CreateBr(start_bb);
@@ -3754,6 +3768,39 @@ void Generator::gen_stmt(NodeStmt &stmt, bool avoid_code_generation) {
 }
 
 void Generator::gen_prog(bool avoid_code_generation) {
+#ifdef __linux__
+  ModModule->setTargetTriple("x86_64-pc-linux-gnu");
+#endif
+  llvm::InitializeNativeTarget();
+  llvm::InitializeNativeTargetAsmPrinter();
+  llvm::InitializeNativeTargetAsmParser();
+
+  std::string target_triple = llvm::sys::getDefaultTargetTriple();
+
+  ModModule->setTargetTriple(target_triple);
+
+  std::string error;
+  const llvm::Target *target =
+    llvm::TargetRegistry::lookupTarget(target_triple, error);
+
+  if (!target) {
+    throw std::runtime_error(error);
+  }
+
+  llvm::TargetOptions options;
+
+  std::unique_ptr<llvm::TargetMachine> target_machine(
+    target->createTargetMachine(
+      target_triple,
+      "generic",
+      "",
+      options,
+      llvm::Reloc::PIC_
+    )
+  );
+
+  ModModule->setDataLayout(target_machine->createDataLayout());
+
   declared_funcs.clear();
   bool new_init_block = false;
 
