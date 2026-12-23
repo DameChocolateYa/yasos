@@ -3760,6 +3760,15 @@ void Generator::gen_stmt(NodeStmt &stmt, bool avoid_code_generation) {
     void operator()(const NodeStmtSynonym &stmt_syn) const {
       // The job resides in the parser
     }
+
+    void operator()(const NodeStmtEnum &stmt_enum) const {
+      if (gen->m_enums.contains(stmt_enum.ident.value.value())) {
+        add_error("ENUM already exists", stmt_enum.line);
+        return;
+      }
+
+      gen->m_enums.insert({stmt_enum.ident.value.value(), stmt_enum.values});
+    }
   };
 
   StmtVisitor visitor{.gen = this,

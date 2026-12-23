@@ -213,6 +213,8 @@ class Generator {
   std::vector<Func> m_funcs;
   std::unordered_map<std::string, std::pair<NodeStmtDefFunc, std::vector<Type>>> generic_functions; // Generic functions + compiler definitions -> Type is the generated types
 
+  std::unordered_map<std::string, std::map<std::string, int>> m_enums;
+
   llvm::AllocaInst *return_slot;
   bool returned = false;
   llvm::BasicBlock *current_clean_block;

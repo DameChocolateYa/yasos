@@ -133,7 +133,8 @@ enum class TokenType {
   _in,
   _with,
   _synonym,
-  _block
+  _block,
+  _enum
 };
 
 struct Token {

@@ -9,5 +9,18 @@
   ],
   "rust-analyzer.linkedProjects": [
     "./src/rust/Cargo.toml"
-  ]
+  ],
+  "C_Cpp.default.browse.limitSymbolsToIncludedHeaders": true,
+    "C_Cpp.files.exclude": {
+      "**/build/**": true,
+      "**/.git": true
+  },
+  "clangd.arguments": [
+    "--background-index",
+    "--clang-tidy",
+    "--completion-style=detailed",
+    "--header-insertion=iwyu",
+    "--compile-commands-dir=build"
+  ],
+  "C_Cpp.intelliSenseEngine": "disabled"
 }

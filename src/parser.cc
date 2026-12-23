@@ -2538,6 +2538,50 @@ std::optional<NodeStmt> Parser::parse_stmt() {
     syn.ident = ident;
     result = NodeStmt{.var = syn};
     m_syn.insert({ident.value.value(), syn.meaning});
+  } else if (peek().has_value() && peek().value().type == TokenType::_enum) {
+    int line = consume().line;
+    need_semi = false;
+
+    Token ident;
+    if (!peek().has_value() || peek().value().type != TokenType::ident) {
+      add_error("Expected ident to define ENUM", line);
+    } else ident = consume();
+
+    if (!peek().has_value() || peek().value().type != TokenType::l_key) {
+      add_error("Expected '{' to define ENUM", line);
+    } else consume();
+
+    std::map<std::string, int> values;
+    while (peek().has_value() && peek().value().type != TokenType::r_key) {
+      std::string val_ident;
+      if (!peek().has_value() || peek().value().type != TokenType::ident) {
+        add_error("Expected identifier in ENUM to declare value", line);
+      } else val_ident = consume().value.value();
+
+      if (!peek().has_value() || (peek().value().type != TokenType::comma &&
+                                  peek().value().type != TokenType::r_key &&
+                                  peek().value().type != TokenType::dp)) {
+                                    add_error("Expected something more...", line);
+                                  }
+      if (peek().value().type == TokenType::dp) {
+        consume();
+        if (!peek().has_value() || peek().value().type != TokenType::int_lit) {
+          add_error("Expected integer as value in ENUM definition", line);
+        } else {
+          values.insert({val_ident, std::stoi(consume().value.value())});
+        }
+      }
+
+      if (peek().has_value() && peek().value().type == TokenType::comma) {
+        consume();
+        continue;
+      }
+    }
+    if (!peek().has_value() || peek().value().type != TokenType::r_key) {
+      add_error("Expected '}' in ENUM definition", line);
+    } else consume();
+
+    result = NodeStmt{.var = NodeStmtEnum{.ident = ident, .values = values, .line = line}};
   } else {
   stmt_assign:
 

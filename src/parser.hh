@@ -548,6 +548,12 @@ struct NodeStmtSynonym {
   int line;
 };
 
+struct NodeStmtEnum {
+  Token ident;
+  std::map<std::string, int> values;
+  int line;
+};
+
 struct NodeStmt {
   std::variant<NodeStmtAsmUserWrite, NodeStmtAssign, NodeStmtVar, NodeStmtVarRe,
     NodeStmtCall, NodeStmtImport, NodeStmtUse, NodeStmtIf, NodeStmtWhile,
@@ -558,7 +564,7 @@ struct NodeStmt {
     NodeStmtGlobl, NodeStmtHeader, NodeStmtUhead, NodeStmtLeave,
     NodeStmtListElement, NodeStmtStruct, NodeStmtImpl, NodeStmtDefine, NodeStmtUndef,
     NodeStmtPreprocessorCond, NodeStmtPreError, NodeStmtPreWarning,
-    NodeStmtPrint, NodeStmtLabel, NodeStmtGoto, NodeStmtScope, NodeStmtNmem, NodeStmtSynonym>
+    NodeStmtPrint, NodeStmtLabel, NodeStmtGoto, NodeStmtScope, NodeStmtNmem, NodeStmtSynonym, NodeStmtEnum>
       var;
   int line;
 };

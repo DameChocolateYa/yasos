@@ -10,16 +10,26 @@
     "Programming Languages"
   ],
   "contributes": {
-    "languages": [{
-      "id": "yasos",
-      "aliases": ["YASOS", "yasos"],
-      "extensions": [".ys", ".ysh"],
-      "configuration": "./language-configuration.json"
-    }],
-    "grammars": [{
-      "language": "yasos",
-      "scopeName": "source.ys",
-      "path": "./syntaxes/yasos.tmLanguage.json"
-    }]
+    "languages": [
+      {
+        "id": "yasos",
+        "aliases": [
+          "YASOS",
+          "yasos"
+        ],
+        "extensions": [
+          ".ys",
+          ".ysh"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "yasos",
+        "scopeName": "source.ys",
+        "path": "./syntaxes/yasos.tmLanguage.json"
+      }
+    ]
   }
 }
