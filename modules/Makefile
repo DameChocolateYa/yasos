@@ -8,7 +8,7 @@ YS = yasos
 CFLAGS = -Wall -Wextra -O0 -fPIC -g -fvisibility=hidden
 ASFLAGS = -fPIC
 LDFLAGS = -shared
-LDLIBS = -L/usr/lib/yslib -lys
+LDLIBS = -L/usr/lib/yslib
 
 SRC_C        = $(wildcard *.c)
 SRC_S_MANUAL = $(filter-out $(SRC_YS:.ys=.s), $(wildcard *.s))
