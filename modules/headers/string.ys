@@ -58,8 +58,11 @@ impl String {
 
   fun is_empty(borrow self: &String) -> int : "extern";
   fun to_int(borrow self: &String) -> int : "extern";
-  fun to_float(borrow self: &String) -> double : "extern"; #- Just the like double
+  fun ensure_int(borrow self: &String, f: &any, code: i32) -> i32 : "extern";
+  fun to_float(borrow self: &String) -> double : "extern";
+  fun ensure_float(borrow self: &String) -> double : "extern"; #- SHOULD BE FUCKING FLOAT
   fun to_double(borrow self: &String) -> double : "extern";
+  fun ensure_double(borrow self: &String, f: &any, code: i32) -> double : "extern";
 
   fun lower(borrow self: &String) : "extern";
   fun upper(borrow self: &String) : "extern";

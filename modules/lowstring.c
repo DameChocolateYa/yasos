@@ -889,14 +889,44 @@ int to_int$MODString(String *string) {
 }
 
 __attribute__((visibility("default")))
+int ensure_int$MODString(String *string, void (*f)(int), int code) {
+  if (!is_valid_integer$MODstd(string->data)) {
+    (*f)(code);
+    return -1;
+  }
+
+  return atoi(string->data);
+}
+
+__attribute__((visibility("default")))
 float to_float$MODString(String *string) {
   if (!is_valid_float$MODstd(string->data)) return -1;
   return (float)atof(string->data);
 }
 
 __attribute__((visibility("default")))
+float ensure_float$MODString(String *string, void (*f)(int), int code) {
+  if (!is_valid_float$MODstd(string->data)) {
+    (*f)(code);
+    return -1;
+  }
+
+  return (float)atof(string->data);
+}
+
+__attribute__((visibility("default")))
 double to_double$MODString(String *string) {
   if (!is_valid_double$MODstd(string->data)) return -1;
+  return atof(string->data);
+}
+
+__attribute__((visibility("default")))
+double ensure_double$MODString(String *string, void (*f)(int), int code) {
+  if (!is_valid_double$MODstd(string->data)) {
+    (*f)(code);
+    return -1;
+  }
+
   return atof(string->data);
 }
 

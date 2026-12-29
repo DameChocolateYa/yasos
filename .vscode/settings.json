@@ -22,5 +22,6 @@
     "--header-insertion=iwyu",
     "--compile-commands-dir=build"
   ],
-  "C_Cpp.intelliSenseEngine": "disabled"
+  "C_Cpp.intelliSenseEngine": "disabled",
+  "cmake.sourceDirectory": "/wsl.localhost/Ubuntu/home/samuel/Dev/yasos-dev/yasos/installer"
 }

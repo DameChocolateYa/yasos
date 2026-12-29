@@ -1,1 +1,2 @@
 FIX HOT: fixed problem in the Makefile of module dir
+- Added ensure_int, ensure_double and ensure_float to String implementation
